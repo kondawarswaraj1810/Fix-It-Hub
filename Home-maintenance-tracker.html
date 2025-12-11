@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Home Maintenance Tracker — Service Scheduler</title>
+    <style>
+        :root {
+            --bg: #d7c30c;
+            --card: #ab3c3c;
+            --muted: #f924d6;
+            --accent: #21960c;
+            --danger: #ef4444
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: Inter, ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial;
+            line-height: 1.35;
+            margin: 0;
+            background: linear-gradient(180deg, var(--bg), #ffffff);
+            color: #0859aa
+        }
+
+        .wrap {
+            max-width: 980px;
+            margin: 28px auto;
+            padding: 18px
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px
+        }
+
+        header h1 {
+            font-size: 20px;
+            margin: 0
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            margin-left: auto;
+            align-items: center
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 6px 18px rgba(16, 24, 40, 0.06)
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 14px
+        }
+
+        /* form */
+        form .field {
+            margin-bottom: 10px
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 6px
+        }
+
+        input[type=text],
+        input[type=datetime-local],
+        textarea,
+        select,
+        input[type=date],
+        input[type=time] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #e6e9ef;
+            border-radius: 8px;
+            font-size: 14px
+        }
+
+        textarea {
+            min-height: 86px;
+            resize: vertical
+        }
+
+        .row {
+            display: flex;
+            gap: 8px
+        }
+
+        .btn {
+            appearance: none;
+            border: 0;
+            padding: 9px 12px;
+            border-radius: 9px;
+            background: var(--accent);
+            color: #a40a0a;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+        .btn.ghost {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid rgba(37, 99, 235, 0.12)
+        }
+
+        .small {
+            padding: 6px 8px;
+            font-size: 13px
+        }
+
+        /* list */
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px
+        }
+
+        .search {
+            flex: 1
+        }
+
+        .list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+
+        .item {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #f0f3f7;
+            align-items: center
+        }
+
+        .item .meta {
+            flex: 1
+        }
+
+        .item h3 {
+            margin: 0;
+            font-size: 15px
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 6px 8px;
+            border-radius: 999px;
+            background: #f3f4f6;
+            font-size: 12px
+        }
+
+        .due-soon {
+            border-left: 6px solid #56cf6a
+        }
+
+        .overdue {
+            border-left: 6px solid var(--danger)
+        }
+
+        footer {
+            margin-top: 18px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        /* responsive */
+        @media (max-width:880px) {
+            .grid {
+                grid-template-columns: 1fr
+            }
+
+            .controls {
+                display: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <img src="" alt="logo"
+                style="width:42px;height:42px;border-radius:8px;background:linear-gradient(90deg,#60a5fa,#7c3aed)">
+            <h1>Home Maintenance Tracker</h1>
+            <div class="controls">
+                <button id="exportBtn" class="btn small ghost">Export JSON</button>
+                <button id="importBtn" class="btn small ghost">Import</button>
+                <button id="clearBtn" class="btn small">Clear All</button>
+            </div>
+        </header>
+
+        <div class="grid">
+            <div>
+                <div class="card">
+                    <h2 style="margin-top:0">Schedule a Service</h2>
+                    <form id="serviceForm">
+                        <div class="field">
+                            <label for="title">Service (eg. AC service)</label>
+                            <input id="title" name="title" type="text" placeholder="eg. AC yearly service" required />
+                        </div>
+                        <div class="field">
+                            <label for="category">Category</label>
+                            <select id="category" name="category">
+                                <option>Plumbing</option>
+                                <option>Electrical</option>
+                                <option>HVAC</option>
+                                <option>Appliances</option>
+                                <option>Garden</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="row">
+                            <div style="flex:1" class="field">
+                                <label for="date">Date</label>
+                                <input id="date" name="date" type="date" required />
+                            </div>
+                            <div style="width:120px" class="field">
+                                <label for="time">Time</label>
+                                <input id="time" name="time" type="time" />
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="provider">Service Provider</label>
+                            <input id="provider" name="provider" type="text" placeholder="eg. CoolFix Services" />
+                        </div>
+
+                        <div class="field">
+                            <label for="frequency">Frequency</label>
+                            <select id="frequency" name="frequency">
+                                <option value="none">One-time</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                                <option value="yearly" selected>Yearly</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="remind">Reminder (days before)</label>
+                            <input id="remind" name="remind" type="number" min="0" value="2" />
+                        </div>
+
+                        <div class="field">
+                            <label for="notes">Notes</label>
+                            <textarea id="notes" name="notes"
+                                placeholder="Optional details, invoices, contact numbers..."></textarea>
+                        </div>
+
+                        <div style="display:flex;gap:8px;align-items:center">
+                            <button class="btn" type="submit">Add Service</button>
+                            <button id="resetForm" type="button" class="btn ghost small">Reset</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div style="margin-top:14px" class="card">
+                    <h3 style="margin:0 0 8px 0">Quick Tips</h3>
+                    <ul style="margin:0;padding-left:18px;color:var(--muted)">
+                        <li>Use <strong>Frequency</strong> to automatically reschedule recurring services.</li>
+                        <li>Mark an item complete to create the next occurrence (if recurring).</li>
+                        <li>Export your services as JSON for backup.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <div class="toolbar">
+                        <input id="search" class="search" placeholder="Search services, providers, notes..." />
+                        <select id="filter">
+                            <option value="upcoming">Upcoming</option>
+                            <option value="all">All</option>
+                            <option value="overdue">Overdue</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                        <select id="sort">
+                            <option value="date_asc">Date ▲</option>
+                            <option value="date_desc">Date ▼</option>
+                            <option value="title">Title</option>
+                        </select>
+                    </div>
+
+                    <div id="list" class="list"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="muted">Home Maintenance Tracker • Local-only (data stored in your browser). Built for quick
+            scheduling.</footer>
+    </div>
+
+    <input id="importFile" type="file" accept="application/json" style="display:none" />
+
+    <script>
+        // Simple home maintenance tracker with recurring scheduling and localStorage persistence.
+        const KEY = 'home_maintenance_services_v1'
+        const form = document.getElementById('serviceForm')
+        const listEl = document.getElementById('list')
+        const searchEl = document.getElementById('search')
+        const filterEl = document.getElementById('filter')
+        const sortEl = document.getElementById('sort')
+        const exportBtn = document.getElementById('exportBtn')
+        const importBtn = document.getElementById('importBtn')
+        const importFile = document.getElementById('importFile')
+        const clearBtn = document.getElementById('clearBtn')
+        const resetFormBtn = document.getElementById('resetForm')
+
+        let services = load()
+
+        function uid() { return Math.random().toString(36).slice(2, 9) }
+
+        function save() { localStorage.setItem(KEY, JSON.stringify(services)) }
+        function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]') } catch (e) { return [] } }
+
+        function parseDate(d, t) { // returns Date or null
+            if (!d) return null
+            const datePart = d
+            const timePart = t || '00:00'
+            return new Date(datePart + 'T' + timePart + ':00')
+        }
+
+        function formatDate(dt) {
+            if (!dt) return ''
+            const d = new Date(dt)
+            return d.toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        }
+
+        function addService(payload) {
+            const obj = Object.assign({ id: uid(), done: false, createdAt: Date.now() }, payload)
+            services.push(obj)
+            save()
+            render()
+        }
+
+        form.addEventListener('submit', e => {
+            e.preventDefault()
+            const data = new FormData(form)
+            const title = data.get('title').trim()
+            if (!title) return alert('Please enter a service name')
+            const date = data.get('date')
+            const time = data.get('time')
+            const provider = data.get('provider').trim()
+            const category = data.get('category')
+            const frequency = data.get('frequency')
+            const remind = Math.max(0, parseInt(data.get('remind') || 0))
+            const notes = data.get('notes').trim()
+
+            addService({ title, category, provider, date, time, frequency, remind, notes })
+            form.reset()
+            document.getElementById('date').value = ''
+            // keep default frequency as yearly
+            document.getElementById('frequency').value = 'yearly'
+            document.getElementById('remind').value = 2
+        })
+
+        resetFormBtn.addEventListener('click', () => form.reset())
+
+        function upcomingDays(service) {
+            const dt = parseDate(service.date, service.time)
+            if (!dt) return Infinity
+            const now = new Date()
+            const diff = (dt - now) / (1000 * 60 * 60 * 24)
+            return Math.round(diff)
+        }
+
+        function isOverdue(service) {
+            const dt = parseDate(service.date, service.time)
+            if (!dt) return false
+            return new Date() > dt && !service.done
+        }
+
+        function render() {
+            listEl.innerHTML = ''
+            const q = searchEl.value.trim().toLowerCase()
+            let items = services.slice()
+
+            // Filter
+            const filt = filterEl.value
+            if (filt === 'upcoming') {
+                items = items.filter(s => { const dt = parseDate(s.date, s.time); return dt && new Date(dt) >= new Date() && !s.done })
+            } else if (filt === 'overdue') {
+                items = items.filter(isOverdue)
+            } else if (filt === 'completed') {
+                items = items.filter(s => s.done)
+            }
+
+            // Search
+            if (q) items = items.filter(s => (s.title || '').toLowerCase().includes(q) || (s.provider || '').toLowerCase().includes(q) || (s.notes || '').toLowerCase().includes(q))
+
+            // Sort
+            const sortBy = sortEl.value
+            if (sortBy === 'date_asc') items.sort((a, b) => (parseDate(a.date, a.time) || 0) - (parseDate(b.date, b.time) || 0))
+            if (sortBy === 'date_desc') items.sort((a, b) => (parseDate(b.date, b.time) || 0) - (parseDate(a.date, a.time) || 0))
+            if (sortBy === 'title') items.sort((a, b) => a.title.localeCompare(b.title))
+
+            // Render each
+            items.forEach(s => {
+                const item = document.createElement('div')
+                item.className = 'item' + (isOverdue(s) ? ' overdue' : '')
+
+                const left = document.createElement('div')
+                left.style.width = '12px'
+
+                const meta = document.createElement('div')
+                meta.className = 'meta'
+
+                const h = document.createElement('h3')
+                h.textContent = s.title
+
+                const sub = document.createElement('div')
+                sub.className = 'muted'
+                const dateTxt = s.date ? formatDate(parseDate(s.date, s.time)) : 'No date set'
+                sub.innerHTML = `<span class="pill">${s.category}</span> &nbsp; ${dateTxt} &nbsp; ${s.provider ? '• ' + escapeHtml(s.provider) : ''}`
+
+                const notes = document.createElement('div')
+                notes.className = 'muted'
+                notes.style.marginTop = '6px'
+                notes.textContent = s.notes || ''
+
+                meta.appendChild(h)
+                meta.appendChild(sub)
+                meta.appendChild(notes)
+
+                const actions = document.createElement('div')
+                actions.style.display = 'flex'; actions.style.flexDirection = 'column'; actions.style.gap = '6px'; actions.style.alignItems = 'flex-end'
+
+                const doneBtn = document.createElement('button')
+                doneBtn.className = 'btn small'
+                doneBtn.textContent = s.done ? 'Completed' : 'Mark done'
+                doneBtn.disabled = s.done
+                doneBtn.addEventListener('click', () => markDone(s.id))
+
+                const editBtn = document.createElement('button')
+                editBtn.className = 'btn ghost small'
+                editBtn.textContent = 'Edit'
+                editBtn.addEventListener('click', () => openEdit(s.id))
+
+                const delBtn = document.createElement('button')
+                delBtn.className = 'btn ghost small'
+                delBtn.textContent = 'Delete'
+                delBtn.addEventListener('click', () => { if (confirm('Delete this service?')) { services = services.filter(x => x.id !== s.id); save(); render(); } })
+
+                actions.appendChild(doneBtn)
+                actions.appendChild(editBtn)
+                actions.appendChild(delBtn)
+
+                item.appendChild(left)
+                item.appendChild(meta)
+                item.appendChild(actions)
+
+                listEl.appendChild(item)
+            })
+
+            if (items.length === 0) {
+                listEl.innerHTML = '<div class="muted" style="padding:20px;text-align:center">No services found — add one on the left.</div>'
+            }
+        }
+
+        function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
+
+        function markDone(id) {
+            const idx = services.findIndex(s => s.id === id)
+            if (idx === -1) return
+            services[idx].done = true
+            // if recurring, schedule next occurrence
+            const freq = services[idx].frequency
+            if (freq && freq !== 'none') {
+                const oldDate = parseDate(services[idx].date, services[idx].time)
+                if (oldDate) {
+                    const next = new Date(oldDate)
+                    if (freq === 'weekly') next.setDate(next.getDate() + 7)
+                    if (freq === 'monthly') next.setMonth(next.getMonth() + 1)
+                    if (freq === 'yearly') next.setFullYear(next.getFullYear() + 1)
+
+                    // push a new instance scheduled at next date
+                    const newSvc = Object.assign({}, services[idx])
+                    delete newSvc.id
+                    newSvc.id = uid()
+                    newSvc.done = false
+                    newSvc.date = next.toISOString().slice(0, 10)
+                    // keep time same
+                    services.push(newSvc)
+                }
+            }
+            save()
+            render()
+        }
+
+        function openEdit(id) {
+            const s = services.find(x => x.id === id)
+            if (!s) return
+            // populate form and remove original on submit -> replace
+            document.getElementById('title').value = s.title || ''
+            document.getElementById('category').value = s.category || 'Other'
+            document.getElementById('date').value = s.date || ''
+            document.getElementById('time').value = s.time || ''
+            document.getElementById('provider').value = s.provider || ''
+            document.getElementById('frequency').value = s.frequency || 'none'
+            document.getElementById('remind').value = s.remind || 0
+            document.getElementById('notes').value = s.notes || ''
+
+            // remove the item (we'll re-add on submit)
+            services = services.filter(x => x.id !== id)
+            save()
+            render()
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+        }
+
+        // Export & Import
+        exportBtn.addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(services, null, 2)], { type: 'application/json' })
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url; a.download = 'home-services.json'
+            a.click(); URL.revokeObjectURL(url)
+        })
+
+        importBtn.addEventListener('click', () => importFile.click())
+        importFile.addEventListener('change', e => {
+            const f = e.target.files[0]
+            if (!f) return
+            const reader = new FileReader()
+            reader.onload = ev => {
+                try {
+                    const imported = JSON.parse(ev.target.result)
+                    if (!Array.isArray(imported)) throw new Error('Invalid file')
+                    services = imported
+                    save()
+                    render()
+                    alert('Imported ' + services.length + ' services')
+                } catch (err) { alert('Failed to import: ' + err.message) }
+            }
+            reader.readAsText(f)
+            e.target.value = ''
+        })
+
+        clearBtn.addEventListener('click', () => {
+            if (confirm('Remove all services from local storage?')) { services = []; save(); render(); }
+        })
+
+        // search & filters
+        [searchEl, filterEl, sortEl].forEach(el => el.addEventListener('input', render))
+
+        // initial render
+        render()
+
+        // Helpful: show reminders via console for items that are within reminder window
+        function checkReminders() {
+            const now = new Date()
+            services.forEach(s => {
+                if (!s.date || s.done) return
+                const dt = parseDate(s.date, s.time)
+                if (!dt) return
+                const daysLeft = Math.ceil((dt - now) / (1000 * 60 * 60 * 24))
+                if (s.remind !== undefined && daysLeft <= s.remind && daysLeft >= 0) {
+                    console.info('Reminder:', s.title, 'in', daysLeft, 'day(s) on', dt.toLocaleDateString())
+                }
+            })
+        }
+        setInterval(checkReminders, 1000 * 60 * 60) // hourly
+        checkReminders()
+
+    </script>
+</body>
+
+</html>
